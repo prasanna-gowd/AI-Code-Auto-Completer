@@ -5,7 +5,7 @@ Main Streamlit application with a polished, modern UI.
 
 import streamlit as st
 from model import predict_next_code, load_model
-from utils import clean_input, format_suggestion, EXAMPLE_SNIPPETS
+from utils import clean_input, format_suggestion, explain_suggestion, EXAMPLE_SNIPPETS
 
 # ── Page Config ──────────────────────────────────────────────
 st.set_page_config(
@@ -146,19 +146,61 @@ st.markdown("""
     }
     div[data-testid="stSlider"] label { color: #94a3b8 !important; }
 
-    /* Explanation box */
-    .explain-box {
-        background: rgba(166, 227, 161, 0.08);
-        border: 1px solid rgba(166, 227, 161, 0.2);
-        border-radius: 12px;
-        padding: 16px;
-        color: #cdd6f4;
-        font-size: 0.9rem;
-        line-height: 1.7;
-        margin-top: 12px;
+    /* Reason cards container */
+    .reason-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 10px;
     }
-    .explain-box strong {
-        color: #a6e3a1;
+
+    /* Individual reason card */
+    .reason-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 4px solid #7b2ff7;
+        border-radius: 10px;
+        padding: 14px 18px;
+        transition: transform 0.2s, border-color 0.3s;
+    }
+    .reason-card:hover {
+        transform: translateX(4px);
+        border-left-color: #a6e3a1;
+    }
+    .reason-card .reason-icon {
+        font-size: 1.3rem;
+        margin-right: 8px;
+        vertical-align: middle;
+    }
+    .reason-card .reason-title {
+        font-weight: 700;
+        color: #cdd6f4;
+        font-size: 0.95rem;
+        vertical-align: middle;
+    }
+    .reason-card .reason-detail {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        line-height: 1.65;
+        margin-top: 6px;
+    }
+    .reason-card .reason-detail code {
+        background: rgba(123, 47, 247, 0.2);
+        color: #cba6f7;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.82rem;
+    }
+
+    /* How-it-works card (last card, different style) */
+    .reason-card.how-it-works {
+        border-left-color: #585b70;
+        background: rgba(255, 255, 255, 0.02);
+    }
+    .reason-card.how-it-works .reason-detail {
+        color: #7f849c;
+        font-size: 0.8rem;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -236,22 +278,25 @@ if generate or regenerate:
             st.markdown(html, unsafe_allow_html=True)
             st.markdown('</div>', unsafe_allow_html=True)
 
-            # ── Explain what the AI added ──
+            # ── Why This Suggestion? ──
+            reasons = explain_suggestion(cleaned, suggestion)
+
             st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-            st.markdown('<span class="badge">📖 EXPLANATION</span>', unsafe_allow_html=True)
+            st.markdown('<span class="badge">💡 WHY THIS SUGGESTION?</span>', unsafe_allow_html=True)
 
-            explanation_lines = suggestion.strip().split("\n")
-            num_lines = len(explanation_lines)
+            cards_html = '<div class="reason-container">'
+            for i, reason in enumerate(reasons):
+                is_last = (i == len(reasons) - 1)
+                extra_class = ' how-it-works' if is_last else ''
+                cards_html += f'''
+                <div class="reason-card{extra_class}">
+                    <span class="reason-icon">{reason["icon"]}</span>
+                    <span class="reason-title">{reason["title"]}</span>
+                    <div class="reason-detail">{reason["detail"]}</div>
+                </div>'''
+            cards_html += '</div>'
 
-            explain_html = f"""<div class="explain-box">
-<strong>What the AI added ({num_lines} line{'s' if num_lines != 1 else ''}):</strong><br><br>
-The model analyzed your code and predicted the next logical continuation.
-The <span style="color:#a6e3a1;">green code</span> above is the AI's suggestion.<br><br>
-<strong>Your input:</strong> {len(cleaned.split(chr(10)))} lines<br>
-<strong>AI generated:</strong> {num_lines} new line{'s' if num_lines != 1 else ''}<br>
-<strong>Tokens used:</strong> ~{len(suggestion.split())} words
-</div>"""
-            st.markdown(explain_html, unsafe_allow_html=True)
+            st.markdown(cards_html, unsafe_allow_html=True)
             st.markdown('</div>', unsafe_allow_html=True)
 
             # Copy-friendly plain text
