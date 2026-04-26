@@ -63,24 +63,50 @@ st.markdown("""
         font-size: 0.88rem;
         color: #cdd6f4;
         white-space: pre-wrap;
-        line-height: 1.6;
+        line-height: 1.7;
         overflow-x: auto;
     }
-    .code-output .new-code {
-        color: #a6e3a1;
-        border-left: 3px solid #a6e3a1;
-        padding-left: 8px;
-        display: inline-block;
-        width: 100%;
-    }
+
+    /* Original code - dimmed */
     .code-output .old-code {
         color: #7f849c;
+    }
+
+    /* AI-generated suggestion - bright green with left border */
+    .code-output .new-code {
+        color: #a6e3a1;
+        background: rgba(166, 227, 161, 0.06);
+        border-left: 3px solid #a6e3a1;
+        padding-left: 10px;
+        display: block;
+        margin-top: 4px;
+    }
+
+    /* Divider between old and new */
+    .suggestion-divider {
+        color: #585b70;
+        font-size: 0.75rem;
+        padding: 6px 0;
+        display: block;
+        border-top: 1px dashed #45475a;
+        margin-top: 6px;
     }
 
     /* Badge */
     .badge {
         display: inline-block;
         background: linear-gradient(135deg, #7b2ff7, #00d2ff);
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 20px;
+        margin-bottom: 8px;
+        letter-spacing: 0.5px;
+    }
+    .badge-green {
+        display: inline-block;
+        background: linear-gradient(135deg, #40a02b, #a6e3a1);
         color: white;
         font-size: 0.7rem;
         font-weight: 600;
@@ -119,6 +145,21 @@ st.markdown("""
         border-radius: 10px !important;
     }
     div[data-testid="stSlider"] label { color: #94a3b8 !important; }
+
+    /* Explanation box */
+    .explain-box {
+        background: rgba(166, 227, 161, 0.08);
+        border: 1px solid rgba(166, 227, 161, 0.2);
+        border-radius: 12px;
+        padding: 16px;
+        color: #cdd6f4;
+        font-size: 0.9rem;
+        line-height: 1.7;
+        margin-top: 12px;
+    }
+    .explain-box strong {
+        color: #a6e3a1;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -139,6 +180,14 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### 📋 Example Snippets")
     selected_example = st.selectbox("Load an example:", ["— Select —"] + list(EXAMPLE_SNIPPETS.keys()))
+
+    st.markdown("---")
+    st.markdown(
+        '<p style="color:#64748b;font-size:0.75rem;">'
+        '💡 <strong style="color:#94a3b8;">Tip:</strong> Lower temperature = more predictable code. '
+        'Higher = more creative/random.</p>',
+        unsafe_allow_html=True,
+    )
 
 # ── Main Input ───────────────────────────────────────────────
 st.markdown('<div class="glass-card">', unsafe_allow_html=True)
@@ -173,23 +222,43 @@ if generate or regenerate:
             suggestion = predict_next_code(cleaned, max_new_tokens=max_tokens, temperature=temperature)
 
         if suggestion:
+            # ── Show the suggestion clearly ──
             st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-            st.markdown('<span class="badge">SUGGESTION</span>', unsafe_allow_html=True)
+            st.markdown('<span class="badge-green">✨ AI SUGGESTION</span>', unsafe_allow_html=True)
 
-            # Build highlighted output
+            # Escape HTML characters
             escaped_old = cleaned.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             escaped_new = suggestion.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
             html = f"""<div class="code-output"><span class="old-code">{escaped_old}</span>
+<span class="suggestion-divider">── ✨ AI-generated code below ──</span>
 <span class="new-code">{escaped_new}</span></div>"""
             st.markdown(html, unsafe_allow_html=True)
             st.markdown('</div>', unsafe_allow_html=True)
 
+            # ── Explain what the AI added ──
+            st.markdown('<div class="glass-card">', unsafe_allow_html=True)
+            st.markdown('<span class="badge">📖 EXPLANATION</span>', unsafe_allow_html=True)
+
+            explanation_lines = suggestion.strip().split("\n")
+            num_lines = len(explanation_lines)
+
+            explain_html = f"""<div class="explain-box">
+<strong>What the AI added ({num_lines} line{'s' if num_lines != 1 else ''}):</strong><br><br>
+The model analyzed your code and predicted the next logical continuation.
+The <span style="color:#a6e3a1;">green code</span> above is the AI's suggestion.<br><br>
+<strong>Your input:</strong> {len(cleaned.split(chr(10)))} lines<br>
+<strong>AI generated:</strong> {num_lines} new line{'s' if num_lines != 1 else ''}<br>
+<strong>Tokens used:</strong> ~{len(suggestion.split())} words
+</div>"""
+            st.markdown(explain_html, unsafe_allow_html=True)
+            st.markdown('</div>', unsafe_allow_html=True)
+
             # Copy-friendly plain text
-            with st.expander("📄 Copy full code"):
+            with st.expander("📄 Copy full code (input + suggestion combined)"):
                 st.code(format_suggestion(cleaned, suggestion), language="python")
         else:
-            st.info("Model returned an empty suggestion. Try a different input or adjust temperature.")
+            st.info("Model returned an empty suggestion. Try a different input or increase the max tokens.")
 
 # ── Footer ───────────────────────────────────────────────────
 st.markdown("---")
