@@ -39,11 +39,13 @@ def predict_next_code(input_code: str, max_new_tokens: int = 64, temperature: fl
     """
     model, tokenizer = load_model()
 
-    inputs = tokenizer(input_code, return_tensors="pt", truncation=True, max_length=512)
+    # Encode the input to get the exact number of input tokens
+    input_ids = tokenizer.encode(input_code, return_tensors="pt", truncation=True, max_length=512)
+    input_length = input_ids.shape[1]
 
     with torch.no_grad():
         outputs = model.generate(
-            **inputs,
+            input_ids,
             max_new_tokens=max_new_tokens,
             temperature=temperature,
             top_k=top_k,
@@ -52,8 +54,14 @@ def predict_next_code(input_code: str, max_new_tokens: int = 64, temperature: fl
             repetition_penalty=1.2,
         )
 
-    full_output = tokenizer.decode(outputs[0], skip_special_tokens=True)
+    # Use token-level slicing to get ONLY the new tokens
+    new_token_ids = outputs[0][input_length:]
+    generated = tokenizer.decode(new_token_ids, skip_special_tokens=True)
 
-    # Return only the newly generated part
-    generated = full_output[len(input_code):]
+    # Clean up: remove incomplete last line if it ends mid-word
+    lines = generated.split("\n")
+    if lines and not generated.endswith("\n"):
+        # Keep the potentially incomplete last line — user can decide
+        pass
+
     return generated.strip()
