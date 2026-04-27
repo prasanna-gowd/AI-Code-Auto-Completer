@@ -4,1251 +4,344 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Project Explanation — AI Code Auto-Completer</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
-        /* ── Reset & Base ──────────────────────────────────────── */
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
+        :root {
+            --bg-main: #0f0c29;
+            --bg-card: #1a1a2e;
+            --border: #313244;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-purple: #7b2ff7;
+            --accent-cyan: #00d2ff;
+            --accent-pink: #ff6fd8;
+            --accent-green: #a6e3a1;
+            --accent-yellow: #f9e2af;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
             font-family: 'Inter', sans-serif;
-            background: #0a0a1a;
-            color: #c9d1d9;
-            line-height: 1.75;
-            overflow-x: hidden;
+            background: linear-gradient(135deg, var(--bg-main) 0%, #1a1a2e 50%, #16213e 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.6;
         }
 
-        /* ── Animated Background ───────────────────────────────── */
-        body::before {
-            content: '';
+        /* Animated Background Elements */
+        .bg-glow {
             position: fixed;
-            top: -50%; left: -50%;
-            width: 200%; height: 200%;
-            background: radial-gradient(ellipse at 20% 50%, rgba(123,47,247,0.08) 0%, transparent 50%),
-                        radial-gradient(ellipse at 80% 20%, rgba(0,210,255,0.06) 0%, transparent 50%),
-                        radial-gradient(ellipse at 50% 80%, rgba(255,111,216,0.05) 0%, transparent 50%);
-            animation: bgDrift 20s ease-in-out infinite alternate;
-            z-index: -1;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
         }
-        @keyframes bgDrift {
-            0%   { transform: translate(0, 0) rotate(0deg); }
-            100% { transform: translate(-3%, 3%) rotate(3deg); }
+        .glow-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: var(--accent-purple); animation: float 15s ease-in-out infinite alternate; }
+        .glow-2 { bottom: -10%; right: -10%; width: 40vw; height: 40vw; background: var(--accent-cyan); animation: float 12s ease-in-out infinite alternate-reverse; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 30px); }
         }
 
-        /* ── Scrollbar ─────────────────────────────────────────── */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #313244; border-radius: 3px; }
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
 
-        /* ── Navigation ────────────────────────────────────────── */
-        nav {
-            position: fixed; top: 0; left: 0; right: 0;
-            background: rgba(10,10,26,0.85);
-            backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(255,255,255,0.06);
-            padding: 14px 0;
-            z-index: 1000;
-            transition: box-shadow 0.3s;
-        }
-        nav.scrolled { box-shadow: 0 4px 30px rgba(0,0,0,0.4); }
-        .nav-inner {
-            max-width: 900px; margin: 0 auto; padding: 0 24px;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .nav-logo {
-            font-weight: 700; font-size: 1rem;
-            background: linear-gradient(90deg, #00d2ff, #7b2ff7);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .nav-links { display: flex; gap: 20px; list-style: none; }
-        .nav-links a {
-            color: #64748b; text-decoration: none; font-size: 0.78rem;
-            font-weight: 500; transition: color 0.2s;
-        }
-        .nav-links a:hover { color: #e2e8f0; }
-
-        /* ── Container ─────────────────────────────────────────── */
-        .container { max-width: 860px; margin: 0 auto; padding: 0 24px; }
-
-        /* ── Hero ──────────────────────────────────────────────── */
-        .hero {
-            padding: 140px 0 80px;
+        /* Typography */
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
             text-align: center;
+            margin-bottom: 10px;
+            line-height: 1.2;
         }
-        .hero-badge {
-            display: inline-block;
-            background: rgba(123,47,247,0.15);
-            border: 1px solid rgba(123,47,247,0.3);
-            color: #c084fc;
-            font-size: 0.7rem; font-weight: 600;
-            padding: 5px 16px; border-radius: 20px;
-            margin-bottom: 20px;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-        .hero h1 {
-            font-size: 3rem; font-weight: 800;
-            background: linear-gradient(135deg, #ffffff 0%, #00d2ff 40%, #7b2ff7 70%, #ff6fd8 100%);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            line-height: 1.2; margin-bottom: 16px;
-        }
-        .hero p {
-            font-size: 1.1rem; color: #8b95a5; max-width: 600px;
-            margin: 0 auto 32px;
-        }
-        .hero-tags {
-            display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
-        }
-        .hero-tag {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.08);
-            padding: 6px 14px; border-radius: 8px;
-            font-size: 0.75rem; color: #94a3b8; font-weight: 500;
-        }
-        .hero-tag .icon { margin-right: 4px; }
-
-        /* ── Section ───────────────────────────────────────────── */
-        .section {
-            padding: 60px 0;
-        }
-        .section-label {
-            font-size: 0.65rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 2px;
-            color: #7b2ff7; margin-bottom: 8px;
-        }
-        .section h2 {
-            font-size: 1.8rem; font-weight: 700; color: #e2e8f0;
-            margin-bottom: 8px;
-        }
-        .section .section-desc {
-            color: #64748b; font-size: 0.95rem; max-width: 620px;
-            margin-bottom: 32px;
-        }
-
-        /* ── Glass Card ────────────────────────────────────────── */
-        .glass {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-radius: 16px;
-            padding: 28px;
-            backdrop-filter: blur(8px);
-            margin-bottom: 20px;
-            transition: border-color 0.3s, transform 0.3s;
-        }
-        .glass:hover {
-            border-color: rgba(123,47,247,0.25);
-            transform: translateY(-2px);
-        }
-        .glass h3 {
-            font-size: 1.15rem; font-weight: 700; color: #e2e8f0;
-            margin-bottom: 6px;
-        }
-        .glass h3 .file-icon { margin-right: 8px; }
-        .glass p, .glass li { color: #94a3b8; font-size: 0.88rem; }
-        .glass ul { list-style: none; padding: 0; margin-top: 10px; }
-        .glass ul li {
-            padding: 6px 0; padding-left: 20px; position: relative;
-        }
-        .glass ul li::before {
-            content: '▸'; position: absolute; left: 0; color: #7b2ff7;
-            font-weight: 700;
-        }
-
-        /* ── Code Block ────────────────────────────────────────── */
-        .code-block {
-            background: #13111c;
-            border: 1px solid #1e1b2e;
-            border-radius: 12px;
-            overflow: hidden;
-            margin: 16px 0;
-        }
-        .code-header {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 8px 16px;
-            background: rgba(255,255,255,0.02);
-            border-bottom: 1px solid #1e1b2e;
-        }
-        .code-header span {
-            font-size: 0.7rem; color: #585b70; font-weight: 600;
-            font-family: 'JetBrains Mono', monospace;
-        }
-        .code-dots { display: flex; gap: 6px; }
-        .code-dots span {
-            width: 10px; height: 10px; border-radius: 50%;
-        }
-        .dot-red { background: #f38ba8; }
-        .dot-yellow { background: #f9e2af; }
-        .dot-green { background: #a6e3a1; }
-        pre {
-            padding: 16px 20px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            color: #cdd6f4;
-            line-height: 1.7;
-            overflow-x: auto;
-            white-space: pre;
-        }
-        pre .kw { color: #cba6f7; }   /* keyword */
-        pre .fn { color: #89b4fa; }   /* function */
-        pre .st { color: #a6e3a1; }   /* string */
-        pre .cm { color: #585b70; }   /* comment */
-        pre .op { color: #f9e2af; }   /* operator */
-        pre .var { color: #fab387; }  /* variable */
-
-        /* ── Flow Diagram ──────────────────────────────────────── */
-        .flow {
-            display: flex; align-items: center; justify-content: center;
-            flex-wrap: wrap; gap: 0; padding: 20px 0;
-        }
-        .flow-step {
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 12px;
-            padding: 18px 22px;
-            text-align: center;
-            min-width: 140px;
-            transition: transform 0.2s, border-color 0.3s;
-        }
-        .flow-step:hover { transform: scale(1.04); border-color: rgba(123,47,247,0.3); }
-        .flow-step .step-icon { font-size: 1.6rem; margin-bottom: 6px; }
-        .flow-step .step-title { font-size: 0.78rem; font-weight: 600; color: #e2e8f0; }
-        .flow-step .step-sub { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
-        .flow-arrow {
-            font-size: 1.2rem; color: #45475a; padding: 0 8px;
-        }
-
-        /* ── Grid ──────────────────────────────────────────────── */
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-        @media (max-width: 700px) {
-            .grid-2, .grid-3 { grid-template-columns: 1fr; }
-            .hero h1 { font-size: 2rem; }
-            .flow { flex-direction: column; }
-            .flow-arrow { transform: rotate(90deg); }
-        }
-
-        /* ── Stat Card ─────────────────────────────────────────── */
-        .stat-card {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-radius: 14px; padding: 24px; text-align: center;
-        }
-        .stat-card .stat-value {
-            font-size: 1.8rem; font-weight: 800;
-            background: linear-gradient(90deg, #00d2ff, #7b2ff7);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .stat-card .stat-label { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
-
-        /* ── Table ─────────────────────────────────────────────── */
-        .styled-table {
-            width: 100%; border-collapse: collapse;
-            font-size: 0.85rem; margin: 12px 0;
-        }
-        .styled-table th {
-            text-align: left; padding: 10px 14px;
-            background: rgba(123,47,247,0.1);
-            color: #c084fc; font-weight: 600; font-size: 0.75rem;
-            text-transform: uppercase; letter-spacing: 0.5px;
-            border-bottom: 1px solid rgba(255,255,255,0.06);
-        }
-        .styled-table td {
-            padding: 10px 14px;
-            border-bottom: 1px solid rgba(255,255,255,0.04);
-            color: #94a3b8;
-        }
-        .styled-table tr:hover td { background: rgba(255,255,255,0.02); }
-        .styled-table code {
-            font-family: 'JetBrains Mono', monospace;
-            background: rgba(123,47,247,0.1);
-            padding: 2px 6px; border-radius: 4px;
-            font-size: 0.78rem; color: #c084fc;
-        }
-
-        /* ── Divider ───────────────────────────────────────────── */
-        .divider {
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(123,47,247,0.3), transparent);
-            margin: 20px 0;
-        }
-
-        /* ── Feature Card ──────────────────────────────────────── */
-        .feat-card {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-radius: 14px; padding: 22px;
-            transition: transform 0.2s, border-color 0.3s;
-        }
-        .feat-card:hover { transform: translateY(-3px); border-color: rgba(0,210,255,0.3); }
-        .feat-card .feat-icon { font-size: 1.5rem; margin-bottom: 8px; }
-        .feat-card h4 { font-size: 0.9rem; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
-        .feat-card p { font-size: 0.78rem; color: #64748b; }
-
-        /* ── Accordion ─────────────────────────────────────────── */
-        .accordion-item { margin-bottom: 8px; }
-        .accordion-btn {
-            width: 100%; text-align: left; padding: 14px 20px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-radius: 10px; color: #e2e8f0;
-            font-size: 0.9rem; font-weight: 600;
-            cursor: pointer; font-family: 'Inter', sans-serif;
-            display: flex; justify-content: space-between; align-items: center;
-            transition: background 0.2s;
-        }
-        .accordion-btn:hover { background: rgba(255,255,255,0.05); }
-        .accordion-btn .arrow { transition: transform 0.3s; font-size: 0.7rem; color: #64748b; }
-        .accordion-btn.active .arrow { transform: rotate(180deg); }
-        .accordion-btn.active {
-            border-radius: 10px 10px 0 0;
-            border-bottom: 1px solid rgba(123,47,247,0.2);
-        }
-        .accordion-body {
-            max-height: 0; overflow: hidden;
-            background: rgba(255,255,255,0.02);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-top: none; border-radius: 0 0 10px 10px;
-            transition: max-height 0.4s ease;
-        }
-        .accordion-body.open { max-height: 2000px; }
-        .accordion-content { padding: 20px; }
-        .accordion-content p { font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px; }
-
-        /* ── Footer ────────────────────────────────────────────── */
-        footer {
-            text-align: center; padding: 40px 20px;
-            border-top: 1px solid rgba(255,255,255,0.04);
+        h2 {
+            font-size: 1.7rem;
+            color: #fff;
             margin-top: 40px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        footer p { font-size: 0.75rem; color: #45475a; }
+        h3 {
+            font-size: 1.2rem;
+            color: var(--accent-cyan);
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        p {
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            font-size: 1.05rem;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 50px;
+        }
 
-        /* ── Tooltip / Highlight ────────────────────────────────── */
-        .highlight {
-            color: #c084fc; font-weight: 600;
+        /* Cards */
+        .card {
+            background: rgba(26, 26, 46, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
         }
-        .inline-code {
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(123, 47, 247, 0.3);
+        }
+
+        /* Lists */
+        ul {
+            list-style: none;
+            margin-bottom: 15px;
+        }
+        ul li {
+            position: relative;
+            padding-left: 25px;
+            margin-bottom: 10px;
+            color: var(--text-muted);
+        }
+        ul li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: var(--accent-cyan);
+            font-weight: bold;
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        /* Tags/Badges */
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .tag {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .tag.python { color: #f9e2af; border-color: rgba(249,226,175,0.3); }
+        .tag.hf { color: #f9ca24; border-color: rgba(249,202,36,0.3); }
+        .tag.pytorch { color: #ff6b6b; border-color: rgba(255,107,107,0.3); }
+        .tag.streamlit { color: #ff4757; border-color: rgba(255,71,87,0.3); }
+
+        /* Code/File styling */
+        code {
             font-family: 'JetBrains Mono', monospace;
-            background: rgba(123,47,247,0.1);
-            padding: 2px 7px; border-radius: 5px;
-            font-size: 0.82rem; color: #c084fc;
+            background: rgba(0,0,0,0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--accent-green);
+            font-size: 0.9em;
         }
+        .file-tree {
+            font-family: 'JetBrains Mono', monospace;
+            background: #11111b;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            color: #cdd6f4;
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+        .file-tree .comment { color: #6c7086; float: right; }
+        .file-tree .folder { color: #89b4fa; font-weight: bold; }
+        .file-tree .file { color: var(--accent-green); }
 
-        /* ── Fade-in animation ─────────────────────────────────── */
-        .fade-in {
-            opacity: 0; transform: translateY(24px);
-            transition: opacity 0.6s, transform 0.6s;
+        /* Stats Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
         }
-        .fade-in.visible {
-            opacity: 1; transform: translateY(0);
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
         }
+        th {
+            color: var(--text-main);
+            font-weight: 600;
+            background: rgba(255,255,255,0.02);
+        }
+        td { color: var(--text-muted); }
+
     </style>
 </head>
 <body>
 
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- NAVIGATION                                                    -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<nav id="navbar">
-    <div class="nav-inner">
-        <span class="nav-logo">⚡ AI Code Auto-Completer</span>
-        <ul class="nav-links">
-            <li><a href="#overview">Overview</a></li>
-            <li><a href="#architecture">Architecture</a></li>
-            <li><a href="#files">Files</a></li>
-            <li><a href="#flow">Data Flow</a></li>
-            <li><a href="#tech">Tech Stack</a></li>
-            <li><a href="#faq">FAQ</a></li>
-        </ul>
-    </div>
-</nav>
+<div class="bg-glow glow-1"></div>
+<div class="bg-glow glow-2"></div>
 
 <div class="container">
+    <header>
+        <h1>AI Code Auto-Completer</h1>
+        <p class="subtitle">Complete Project Technical Documentation</p>
+    </header>
 
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- HERO                                                          -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="hero" id="overview">
-    <span class="hero-badge">Full Project Explanation</span>
-    <h1>AI Code<br>Auto-Completer</h1>
-    <p>
-        A lightweight, 100% local AI-powered code completion tool.
-        Type partial code, get instant suggestions — no API keys, no cloud, no cost.
-    </p>
-    <div class="hero-tags">
-        <span class="hero-tag"><span class="icon">🐍</span> Python 3.8+</span>
-        <span class="hero-tag"><span class="icon">🎯</span> Streamlit UI</span>
-        <span class="hero-tag"><span class="icon">🤗</span> DistilGPT2</span>
-        <span class="hero-tag"><span class="icon">🔥</span> PyTorch</span>
-        <span class="hero-tag"><span class="icon">💻</span> 100% Local</span>
+    <div class="card">
+        <h2>🎯 1. Introduction & Objective</h2>
+        <p>The <strong>AI Code Auto-Completer</strong> is a lightweight, fully local web application designed to assist developers by predicting and suggesting the next lines of code based on partial input. It serves as a "mini" version of enterprise tools like GitHub Copilot, built specifically to run efficiently on standard consumer hardware without requiring GPUs or paid API keys.</p>
+        <p><strong>Primary Objective:</strong> Build a fast, privacy-focused, and accessible code suggestion tool using state-of-the-art open-source AI models.</p>
     </div>
-</section>
 
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- WHAT IS THIS PROJECT?                                         -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in" id="what">
-    <span class="section-label">Introduction</span>
-    <h2>What Is This Project?</h2>
-    <p class="section-desc">
-        A concise summary of what this application does and why it exists.
-    </p>
-    <div class="glass">
-        <h3>🎯 The Problem</h3>
-        <p>
-            Writing code from scratch is slow. Tools like GitHub Copilot provide AI-powered suggestions,
-            but they require internet access, paid subscriptions, and send your code to external servers.
-        </p>
-    </div>
-    <div class="glass">
-        <h3>💡 The Solution</h3>
-        <p>
-            This project is a <span class="highlight">mini, self-contained AI code completion tool</span>
-            that runs entirely on your local machine. You paste or type partial code into a web interface,
-            and the AI model predicts what comes next — instantly, privately, and for free.
-        </p>
+    <div class="card">
+        <h2>🛠️ 2. Technology Stack</h2>
+        <p>The project uses a modern, Python-centric stack optimized for machine learning inference and rapid UI development.</p>
+        <div class="tag-container">
+            <span class="tag python">Python 3.8+</span>
+            <span class="tag hf">Hugging Face Transformers</span>
+            <span class="tag pytorch">PyTorch</span>
+            <span class="tag streamlit">Streamlit</span>
+        </div>
         <ul>
-            <li>No internet required after the one-time model download</li>
-            <li>No API keys, no cloud, no subscription</li>
-            <li>Runs on CPU — no GPU needed</li>
-            <li>Supports Python, JavaScript, HTML, and any text-based language</li>
+            <li><strong>Python:</strong> The core programming language tying the logic together.</li>
+            <li><strong>Hugging Face <code>transformers</code>:</strong> Used to download, load, and interact with the pre-trained language model and tokenizer.</li>
+            <li><strong>PyTorch (<code>torch</code>):</strong> The underlying deep learning tensor library that executes the model's forward pass.</li>
+            <li><strong>Streamlit:</strong> A rapid application development framework used to build the responsive, glassmorphism-themed frontend UI entirely in Python.</li>
         </ul>
     </div>
-</section>
 
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- KEY FEATURES                                                  -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in">
-    <span class="section-label">Capabilities</span>
-    <h2>Key Features</h2>
-    <p class="section-desc">Everything the app offers at a glance.</p>
-    <div class="grid-3">
-        <div class="feat-card">
-            <div class="feat-icon">⚡</div>
-            <h4>Instant Suggestions</h4>
-            <p>Type partial code and get AI-generated completions in seconds.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🔒</div>
-            <h4>100% Local & Private</h4>
-            <p>Everything runs on your machine. Your code never leaves your computer.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🎛️</div>
-            <h4>Adjustable Settings</h4>
-            <p>Control max tokens (length) and temperature (creativity) via sidebar sliders.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🎨</div>
-            <h4>Highlighted Output</h4>
-            <p>Original code shown in gray, new suggestion highlighted in green for clarity.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">📋</div>
-            <h4>Example Snippets</h4>
-            <p>Built-in Python, JavaScript, and HTML starters to try immediately.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🔄</div>
-            <h4>Regenerate</h4>
-            <p>Don't like the suggestion? Click Regenerate for a different one.</p>
-        </div>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- PROJECT STATS                                                 -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in">
-    <span class="section-label">At a Glance</span>
-    <h2>Project Stats</h2>
-    <div class="grid-3" style="margin-top: 16px;">
-        <div class="stat-card">
-            <div class="stat-value">3</div>
-            <div class="stat-label">Python Source Files</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-value">~290</div>
-            <div class="stat-label">Lines of Code</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-value">82M</div>
-            <div class="stat-label">Model Parameters (DistilGPT2)</div>
-        </div>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- ARCHITECTURE                                                  -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in" id="architecture">
-    <span class="section-label">Architecture</span>
-    <h2>Project Structure</h2>
-    <p class="section-desc">How the project is organized — a clean, modular, 3-file architecture.</p>
-
-    <div class="code-block">
-        <div class="code-header">
-            <div class="code-dots">
-                <span class="dot-red"></span>
-                <span class="dot-yellow"></span>
-                <span class="dot-green"></span>
+    <div class="card">
+        <h2>🧠 3. Model & Dataset Details</h2>
+        <div class="grid-2">
+            <div>
+                <h3>The Model: DistilGPT2</h3>
+                <p>We selected <strong>DistilGPT2</strong> (Distilled Generative Pre-trained Transformer 2) created by Hugging Face.</p>
+                <ul>
+                    <li><strong>Architecture:</strong> Decoder-only Transformer.</li>
+                    <li><strong>Size:</strong> 82 Million parameters (compared to GPT-2 Base's 124M).</li>
+                    <li><strong>Speed:</strong> 33% smaller and twice as fast as standard GPT-2.</li>
+                    <li><strong>Disk Space:</strong> Requires only ~330 MB of storage.</li>
+                    <li><strong>Execution:</strong> Runs comfortably on CPU; no NVIDIA GPU required.</li>
+                </ul>
             </div>
-            <span>Project Tree</span>
-        </div>
-<pre>
-<span class="cm">AI Code Auto-Completer/</span>
-├── <span class="fn">app.py</span>              <span class="cm"># Streamlit UI — the main entry point</span>
-├── <span class="fn">model.py</span>            <span class="cm"># Model loading & AI inference logic</span>
-├── <span class="fn">utils.py</span>            <span class="cm"># Helper functions & example snippets</span>
-├── <span class="st">requirements.txt</span>    <span class="cm"># Python dependencies</span>
-├── <span class="st">README.md</span>           <span class="cm"># Documentation</span>
-├── <span class="st">setup_guide.html</span>    <span class="cm"># Setup instructions (HTML)</span>
-├── <span class="st">run_commands.html</span>   <span class="cm"># Quick-start commands (HTML)</span>
-└── <span class="var">venv/</span>              <span class="cm"># Python virtual environment</span>
-</pre>
-    </div>
-
-    <div class="glass" style="margin-top: 20px;">
-        <h3>🧩 Modular Design Philosophy</h3>
-        <p>
-            The project follows the <span class="highlight">Separation of Concerns</span> principle.
-            Each file has a single, well-defined responsibility:
-        </p>
-        <ul>
-            <li><span class="inline-code">app.py</span> → handles <strong>UI & user interaction</strong> (what the user sees)</li>
-            <li><span class="inline-code">model.py</span> → handles <strong>AI model & predictions</strong> (the brain)</li>
-            <li><span class="inline-code">utils.py</span> → handles <strong>data processing & examples</strong> (helpers)</li>
-        </ul>
-        <p style="margin-top: 10px;">
-            This means you can change the UI without touching the AI model,
-            or swap the model without rewriting the interface.
-        </p>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- FILE-BY-FILE BREAKDOWN                                        -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in" id="files">
-    <span class="section-label">Deep Dive</span>
-    <h2>File-by-File Breakdown</h2>
-    <p class="section-desc">Detailed explanation of every source file and what each part does.</p>
-
-    <!-- ── model.py ────────────────────────────────────────────── -->
-    <div class="glass">
-        <h3><span class="file-icon">🧠</span> model.py — The AI Brain</h3>
-        <p>This file handles loading the DistilGPT2 model and generating code predictions. It contains two functions:</p>
-
-        <div class="code-block">
-            <div class="code-header">
-                <div class="code-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span></div>
-                <span>model.py</span>
-            </div>
-<pre>
-<span class="kw">from</span> transformers <span class="kw">import</span> AutoTokenizer, AutoModelForCausalLM
-<span class="kw">import</span> torch
-
-<span class="cm"># Global cache to avoid reloading</span>
-<span class="var">_model</span> = <span class="kw">None</span>
-<span class="var">_tokenizer</span> = <span class="kw">None</span>
-
-
-<span class="kw">def</span> <span class="fn">load_model</span>():
-    <span class="st">"""Load DistilGPT2 model and tokenizer (cached after first call)."""</span>
-    <span class="kw">global</span> _model, _tokenizer
-    <span class="kw">if</span> _model <span class="kw">is</span> <span class="kw">None</span>:
-        _tokenizer = AutoTokenizer.from_pretrained(<span class="st">"distilgpt2"</span>)
-        _model = AutoModelForCausalLM.from_pretrained(<span class="st">"distilgpt2"</span>)
-        _model.eval()
-        <span class="kw">if</span> _tokenizer.pad_token <span class="kw">is</span> <span class="kw">None</span>:
-            _tokenizer.pad_token = _tokenizer.eos_token
-    <span class="kw">return</span> _model, _tokenizer
-
-
-<span class="kw">def</span> <span class="fn">predict_next_code</span>(input_code, max_new_tokens=<span class="op">64</span>, temperature=<span class="op">0.7</span>, top_k=<span class="op">50</span>):
-    <span class="st">"""Generate code continuation from partial input."""</span>
-    model, tokenizer = load_model()
-    inputs = tokenizer(input_code, return_tensors=<span class="st">"pt"</span>, truncation=<span class="kw">True</span>, max_length=<span class="op">512</span>)
-
-    <span class="kw">with</span> torch.no_grad():
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=max_new_tokens,
-            temperature=temperature,
-            top_k=top_k,
-            do_sample=<span class="kw">True</span>,
-            repetition_penalty=<span class="op">1.2</span>,
-        )
-
-    full_output = tokenizer.decode(outputs[<span class="op">0</span>], skip_special_tokens=<span class="kw">True</span>)
-    <span class="kw">return</span> full_output[<span class="fn">len</span>(input_code):].strip()
-</pre>
-        </div>
-
-        <table class="styled-table">
-            <thead>
-                <tr><th>Concept</th><th>Explanation</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>load_model()</code></td>
-                    <td>Downloads DistilGPT2 the first time (≈330 MB), then caches it in memory using global variables <code>_model</code> and <code>_tokenizer</code>. Subsequent calls return instantly.</td>
-                </tr>
-                <tr>
-                    <td><code>predict_next_code()</code></td>
-                    <td>Takes partial code as input, tokenizes it, runs inference via <code>model.generate()</code>, decodes the output, then strips the original input to return only the <strong>newly generated</strong> portion.</td>
-                </tr>
-                <tr>
-                    <td><code>AutoTokenizer</code></td>
-                    <td>Converts human-readable text into numerical tokens the model understands, and back. Think of it as a translator between text and numbers.</td>
-                </tr>
-                <tr>
-                    <td><code>AutoModelForCausalLM</code></td>
-                    <td>A <strong>causal language model</strong> — it predicts the next token given all previous tokens, like auto-complete for text.</td>
-                </tr>
-                <tr>
-                    <td><code>temperature</code></td>
-                    <td>Controls randomness. Low (0.1) = safe, predictable. High (1.5) = creative, varied.</td>
-                </tr>
-                <tr>
-                    <td><code>top_k</code></td>
-                    <td>At each step, only consider the top K most probable next tokens. Prevents gibberish outputs.</td>
-                </tr>
-                <tr>
-                    <td><code>repetition_penalty</code></td>
-                    <td>Set to 1.2 to discourage the model from repeating the same tokens over and over.</td>
-                </tr>
-                <tr>
-                    <td><code>torch.no_grad()</code></td>
-                    <td>Disables gradient computation during inference — saves memory and speeds things up since we're not training.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- ── utils.py ────────────────────────────────────────────── -->
-    <div class="glass">
-        <h3><span class="file-icon">🛠️</span> utils.py — Helper Functions</h3>
-        <p>Provides input cleaning, output formatting, and built-in code examples.</p>
-
-        <div class="code-block">
-            <div class="code-header">
-                <div class="code-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span></div>
-                <span>utils.py</span>
-            </div>
-<pre>
-<span class="kw">def</span> <span class="fn">clean_input</span>(code: <span class="var">str</span>) -> <span class="var">str</span>:
-    <span class="st">"""Strip trailing whitespace while preserving indentation."""</span>
-    lines = code.rstrip().split(<span class="st">"\n"</span>)
-    <span class="kw">while</span> lines <span class="kw">and</span> lines[-<span class="op">1</span>].strip() == <span class="st">""</span>:
-        lines.pop()
-    <span class="kw">return</span> <span class="st">"\n"</span>.join(lines)
-
-
-<span class="kw">def</span> <span class="fn">format_suggestion</span>(original: <span class="var">str</span>, suggestion: <span class="var">str</span>) -> <span class="var">str</span>:
-    <span class="st">"""Combine original code with the suggestion."""</span>
-    <span class="kw">if not</span> suggestion:
-        <span class="kw">return</span> original
-    <span class="kw">return</span> <span class="st">f"{original}\n{suggestion}"</span>
-
-
-<span class="var">EXAMPLE_SNIPPETS</span> = {
-    <span class="st">"Python - Function"</span>:  <span class="st">"def fibonacci(n):\n    if n <= 1:\n        return n"</span>,
-    <span class="st">"Python - Class"</span>:     <span class="st">"class Calculator:\n    def __init__(self):\n        self.result = 0"</span>,
-    <span class="st">"Python - Loop"</span>:      <span class="st">"numbers = [1, 2, 3, 4, 5]\nfor num in numbers:"</span>,
-    <span class="st">"JavaScript - Function"</span>: <span class="st">"function greet(name) {\n    return"</span>,
-    <span class="st">"HTML - Basic"</span>:       <span class="st">"&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;head&gt;\n    &lt;title&gt;"</span>,
-}
-</pre>
-        </div>
-
-        <table class="styled-table">
-            <thead>
-                <tr><th>Function / Data</th><th>Purpose</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>clean_input()</code></td>
-                    <td>Removes trailing empty lines and whitespace from user input, while preserving indentation. This ensures the model receives clean input for better predictions.</td>
-                </tr>
-                <tr>
-                    <td><code>format_suggestion()</code></td>
-                    <td>Concatenates the original code with the AI suggestion, separated by a newline. Used when the user clicks "Copy full code".</td>
-                </tr>
-                <tr>
-                    <td><code>EXAMPLE_SNIPPETS</code></td>
-                    <td>A dictionary of 6 pre-built code starters (Python, JS, HTML) that users can load from the sidebar to try the tool instantly.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- ── app.py ──────────────────────────────────────────────── -->
-    <div class="glass">
-        <h3><span class="file-icon">🖥️</span> app.py — The User Interface</h3>
-        <p>The main Streamlit application. This is what the user sees and interacts with. It's <strong>201 lines</strong> of Python that builds the entire web UI.</p>
-
-        <table class="styled-table">
-            <thead>
-                <tr><th>Section (Lines)</th><th>What It Does</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>1–15</code></td>
-                    <td><strong>Page Config</strong> — Sets title, icon, and layout. Imports from <code>model.py</code> and <code>utils.py</code>.</td>
-                </tr>
-                <tr>
-                    <td><code>17–123</code></td>
-                    <td><strong>Custom CSS</strong> — 100+ lines of injected CSS that transforms the default Streamlit look into a dark, glassmorphism-themed UI with gradient buttons, JetBrains Mono font, and animated hover effects.</td>
-                </tr>
-                <tr>
-                    <td><code>125–131</code></td>
-                    <td><strong>Header & Model Loading</strong> — Displays the hero title and triggers <code>load_model()</code> with a loading spinner on first visit.</td>
-                </tr>
-                <tr>
-                    <td><code>133–141</code></td>
-                    <td><strong>Sidebar Settings</strong> — Two sliders for max tokens (16–128) and temperature (0.1–1.5), plus a dropdown to load example snippets.</td>
-                </tr>
-                <tr>
-                    <td><code>143–157</code></td>
-                    <td><strong>Code Input</strong> — A text area inside a glass card where users type or paste code. Auto-fills if an example snippet is selected.</td>
-                </tr>
-                <tr>
-                    <td><code>159–164</code></td>
-                    <td><strong>Buttons</strong> — "Generate" and "Regenerate" buttons in a two-column layout.</td>
-                </tr>
-                <tr>
-                    <td><code>166–192</code></td>
-                    <td><strong>Generation Logic</strong> — Cleans the input, calls <code>predict_next_code()</code>, then renders the output with syntax highlighting (old code in gray, new code in green). Includes a copy-friendly expander.</td>
-                </tr>
-                <tr>
-                    <td><code>194–201</code></td>
-                    <td><strong>Footer</strong> — Simple centered footer with project info.</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <div class="glass" style="margin-top: 16px; background: rgba(123,47,247,0.04); border-color: rgba(123,47,247,0.15);">
-            <h3>🎨 UI Design Highlights</h3>
-            <ul>
-                <li><strong>Dark gradient background</strong> — <span class="inline-code">#0f0c29 → #1a1a2e → #16213e</span></li>
-                <li><strong>Glassmorphism cards</strong> — semi-transparent backgrounds with backdrop blur</li>
-                <li><strong>Gradient buttons</strong> — purple-to-cyan with hover lift animation</li>
-                <li><strong>JetBrains Mono</strong> — monospace font for code areas</li>
-                <li><strong>Inter font</strong> — modern sans-serif for UI text</li>
-                <li><strong>Color-coded output</strong> — gray for original code, green for AI suggestions</li>
-            </ul>
-        </div>
-    </div>
-
-    <!-- ── requirements.txt ────────────────────────────────────── -->
-    <div class="glass">
-        <h3><span class="file-icon">📦</span> requirements.txt — Dependencies</h3>
-        <p>Only 3 dependencies — intentionally minimal:</p>
-        <div class="code-block">
-            <div class="code-header">
-                <div class="code-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span></div>
-                <span>requirements.txt</span>
-            </div>
-<pre>
-<span class="fn">streamlit</span><span class="op">>=</span><span class="st">1.30.0</span>      <span class="cm"># Web UI framework</span>
-<span class="fn">transformers</span><span class="op">>=</span><span class="st">4.36.0</span>   <span class="cm"># Hugging Face model loading</span>
-<span class="fn">torch</span><span class="op">>=</span><span class="st">2.0.0</span>           <span class="cm"># PyTorch deep learning backend</span>
-</pre>
-        </div>
-        <table class="styled-table">
-            <thead>
-                <tr><th>Package</th><th>Size</th><th>Why It's Needed</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>streamlit</code></td>
-                    <td>~60 MB</td>
-                    <td>Turns Python scripts into interactive web apps. Provides text areas, buttons, sliders, spinners, and HTML injection.</td>
-                </tr>
-                <tr>
-                    <td><code>transformers</code></td>
-                    <td>~100 MB</td>
-                    <td>Hugging Face's library for loading pre-trained AI models. Provides <code>AutoTokenizer</code> and <code>AutoModelForCausalLM</code>.</td>
-                </tr>
-                <tr>
-                    <td><code>torch</code></td>
-                    <td>~2 GB</td>
-                    <td>PyTorch — the deep learning engine that runs the model inference. Required by Transformers.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- DATA FLOW                                                     -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in" id="flow">
-    <span class="section-label">How It Works</span>
-    <h2>End-to-End Data Flow</h2>
-    <p class="section-desc">What happens when you click "Generate" — step by step.</p>
-
-    <div class="flow">
-        <div class="flow-step">
-            <div class="step-icon">⌨️</div>
-            <div class="step-title">User Types Code</div>
-            <div class="step-sub">app.py → text_area</div>
-        </div>
-        <span class="flow-arrow">→</span>
-        <div class="flow-step">
-            <div class="step-icon">🧹</div>
-            <div class="step-title">Clean Input</div>
-            <div class="step-sub">utils.py → clean_input()</div>
-        </div>
-        <span class="flow-arrow">→</span>
-        <div class="flow-step">
-            <div class="step-icon">🔢</div>
-            <div class="step-title">Tokenize</div>
-            <div class="step-sub">model.py → tokenizer()</div>
-        </div>
-        <span class="flow-arrow">→</span>
-        <div class="flow-step">
-            <div class="step-icon">🧠</div>
-            <div class="step-title">AI Inference</div>
-            <div class="step-sub">model.generate()</div>
-        </div>
-        <span class="flow-arrow">→</span>
-        <div class="flow-step">
-            <div class="step-icon">📝</div>
-            <div class="step-title">Decode Output</div>
-            <div class="step-sub">tokenizer.decode()</div>
-        </div>
-        <span class="flow-arrow">→</span>
-        <div class="flow-step">
-            <div class="step-icon">✅</div>
-            <div class="step-title">Display Result</div>
-            <div class="step-sub">Highlighted HTML</div>
-        </div>
-    </div>
-
-    <div class="glass" style="margin-top: 24px;">
-        <h3>📖 Detailed Walkthrough</h3>
-
-        <table class="styled-table">
-            <thead>
-                <tr><th>Step</th><th>What Happens</th><th>File</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>1. Input</strong></td>
-                    <td>User types partial code into the Streamlit text area (or selects a built-in example from the sidebar).</td>
-                    <td><code>app.py</code></td>
-                </tr>
-                <tr>
-                    <td><strong>2. Clean</strong></td>
-                    <td><code>clean_input()</code> strips trailing blank lines and whitespace while keeping indentation intact.</td>
-                    <td><code>utils.py</code></td>
-                </tr>
-                <tr>
-                    <td><strong>3. Tokenize</strong></td>
-                    <td>The cleaned text is converted into numerical token IDs using <code>AutoTokenizer</code>. For example, <code>def</code> → <code>[4299]</code>.</td>
-                    <td><code>model.py</code></td>
-                </tr>
-                <tr>
-                    <td><strong>4. Generate</strong></td>
-                    <td><code>model.generate()</code> runs the DistilGPT2 model on the tokens. It predicts the next token, appends it, and repeats up to <code>max_new_tokens</code> times. Uses top-k sampling with temperature scaling.</td>
-                    <td><code>model.py</code></td>
-                </tr>
-                <tr>
-                    <td><strong>5. Decode</strong></td>
-                    <td>The generated token IDs are decoded back into human-readable text. The original input prefix is stripped, leaving only the new suggestion.</td>
-                    <td><code>model.py</code></td>
-                </tr>
-                <tr>
-                    <td><strong>6. Render</strong></td>
-                    <td>The original code (gray) and suggestion (green) are combined into an HTML block with syntax highlighting and displayed in a glass card. A "Copy full code" expander is also provided.</td>
-                    <td><code>app.py</code></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- ABOUT DISTILGPT2                                              -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in">
-    <span class="section-label">The Model</span>
-    <h2>Understanding DistilGPT2</h2>
-    <p class="section-desc">The AI model that powers the code suggestions.</p>
-
-    <div class="grid-2">
-        <div class="glass">
-            <h3>📊 What Is It?</h3>
-            <p>
-                DistilGPT2 is a <span class="highlight">distilled (compressed) version of GPT-2</span>, created by Hugging Face.
-                It has 82 million parameters — 40% smaller than GPT-2 while retaining 95% of its language understanding performance.
-            </p>
-            <ul>
-                <li>Built on the <strong>Transformer</strong> architecture</li>
-                <li><strong>Causal language model</strong> — predicts the next word</li>
-                <li>Trained on 40 GB of internet text (WebText dataset)</li>
-                <li>6 transformer layers (vs. GPT-2's 12)</li>
-            </ul>
-        </div>
-        <div class="glass">
-            <h3>❓ Why DistilGPT2?</h3>
-            <p>
-                For a <span class="highlight">mini, local project</span>, DistilGPT2 strikes the perfect balance:
-            </p>
-            <ul>
-                <li>✅ <strong>Small</strong> — ~330 MB download, runs on CPU</li>
-                <li>✅ <strong>Fast</strong> — generates tokens in milliseconds</li>
-                <li>✅ <strong>Free</strong> — no API key, no usage limits</li>
-                <li>✅ <strong>Pre-trained</strong> — works out of the box, no training needed</li>
-                <li>⚠️ <strong>Trade-off</strong> — less accurate than GPT-4 or Copilot, but perfect for demos and learning</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="glass" style="margin-top: 16px;">
-        <h3>🔧 Key Parameters Explained</h3>
-        <table class="styled-table">
-            <thead>
-                <tr><th>Parameter</th><th>Range</th><th>Default</th><th>Effect</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>max_new_tokens</code></td>
-                    <td>16 – 128</td>
-                    <td>64</td>
-                    <td>Maximum length of the generated suggestion. Higher = longer completions.</td>
-                </tr>
-                <tr>
-                    <td><code>temperature</code></td>
-                    <td>0.1 – 1.5</td>
-                    <td>0.7</td>
-                    <td>Controls randomness. 0.1 = very deterministic, 1.5 = very creative and varied.</td>
-                </tr>
-                <tr>
-                    <td><code>top_k</code></td>
-                    <td>Fixed at 50</td>
-                    <td>50</td>
-                    <td>At each generation step, only the top 50 most probable tokens are considered.</td>
-                </tr>
-                <tr>
-                    <td><code>repetition_penalty</code></td>
-                    <td>Fixed at 1.2</td>
-                    <td>1.2</td>
-                    <td>Penalizes tokens that already appeared, reducing loops and repetition.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- TECH STACK                                                    -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in" id="tech">
-    <span class="section-label">Technology</span>
-    <h2>Tech Stack</h2>
-    <p class="section-desc">Every technology used in this project and its role.</p>
-
-    <div class="grid-2">
-        <div class="feat-card">
-            <div class="feat-icon">🐍</div>
-            <h4>Python 3.8+</h4>
-            <p>The core programming language. All backend logic, model inference, and UI code is written in Python.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🎯</div>
-            <h4>Streamlit</h4>
-            <p>Turns Python scripts into interactive web apps. Provides text areas, buttons, sliders, spinners, sidebar, and HTML injection — all in pure Python.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🤗</div>
-            <h4>Hugging Face Transformers</h4>
-            <p>Industry-standard library for loading pre-trained NLP models. Provides <code>AutoTokenizer</code> and <code>AutoModelForCausalLM</code> for easy inference.</p>
-        </div>
-        <div class="feat-card">
-            <div class="feat-icon">🔥</div>
-            <h4>PyTorch</h4>
-            <p>Deep learning framework by Meta. Serves as the backend engine for running tensor operations and model inference.</p>
-        </div>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- EXAMPLE USAGE                                                 -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in">
-    <span class="section-label">Demonstration</span>
-    <h2>Example Usage</h2>
-    <p class="section-desc">Sample inputs and what the model might generate.</p>
-
-    <div class="glass">
-        <table class="styled-table">
-            <thead>
-                <tr><th>Input (What You Type)</th><th>AI Suggestion (What You Get)</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>def fibonacci(n):<br>&nbsp;&nbsp;if n &lt;= 1:<br>&nbsp;&nbsp;&nbsp;&nbsp;return n</code></td>
-                    <td style="color: #a6e3a1;">return fibonacci(n-1) + fibonacci(n-2)</td>
-                </tr>
-                <tr>
-                    <td><code>numbers = [1, 2, 3, 4, 5]<br>for num in numbers:</code></td>
-                    <td style="color: #a6e3a1;">print(num)</td>
-                </tr>
-                <tr>
-                    <td><code>class Calculator:<br>&nbsp;&nbsp;def __init__(self):</code></td>
-                    <td style="color: #a6e3a1;">self.result = 0</td>
-                </tr>
-                <tr>
-                    <td><code>function greet(name) {<br>&nbsp;&nbsp;return</code></td>
-                    <td style="color: #a6e3a1;">"Hello, " + name;</td>
-                </tr>
-            </tbody>
-        </table>
-        <p style="margin-top: 12px; font-size: 0.78rem; color: #585b70;">
-            ⚠️ Outputs vary due to sampling. Adjust temperature for different results.
-        </p>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- FAQ / ACCORDION                                               -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in" id="faq">
-    <span class="section-label">Questions</span>
-    <h2>Frequently Asked Questions</h2>
-    <p class="section-desc">Common questions about how the project works.</p>
-
-    <div class="accordion-item">
-        <button class="accordion-btn" onclick="toggleAccordion(this)">
-            Does this need an internet connection?
-            <span class="arrow">▼</span>
-        </button>
-        <div class="accordion-body">
-            <div class="accordion-content">
-                <p><strong>Only for the very first run.</strong> The DistilGPT2 model (~330 MB) is downloaded once from Hugging Face 
-                and cached at <code>~/.cache/huggingface/</code>. After that, the app works 100% offline.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="accordion-item">
-        <button class="accordion-btn" onclick="toggleAccordion(this)">
-            Does it need a GPU?
-            <span class="arrow">▼</span>
-        </button>
-        <div class="accordion-body">
-            <div class="accordion-content">
-                <p><strong>No.</strong> DistilGPT2 is small enough (82M parameters) to run comfortably on CPU.
-                A GPU would speed things up, but it's not required.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="accordion-item">
-        <button class="accordion-btn" onclick="toggleAccordion(this)">
-            How is this different from GitHub Copilot?
-            <span class="arrow">▼</span>
-        </button>
-        <div class="accordion-body">
-            <div class="accordion-content">
-                <p><strong>Scale and privacy.</strong> Copilot uses massive models (billions of parameters) running on Microsoft's cloud.
-                This project uses a tiny 82M model running locally — it's less accurate but completely free, private, and
-                a great learning exercise for understanding how AI code completion works.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="accordion-item">
-        <button class="accordion-btn" onclick="toggleAccordion(this)">
-            What languages does it support?
-            <span class="arrow">▼</span>
-        </button>
-        <div class="accordion-body">
-            <div class="accordion-content">
-                <p>DistilGPT2 was trained on general text (not code-specific), so it works best with <strong>Python</strong>
-                and common patterns. It can also handle JavaScript, HTML, and other text-based languages — though 
-                specialized code models like CodeGen or StarCoder would perform better for pure code tasks.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="accordion-item">
-        <button class="accordion-btn" onclick="toggleAccordion(this)">
-            Can I use a better model?
-            <span class="arrow">▼</span>
-        </button>
-        <div class="accordion-body">
-            <div class="accordion-content">
-                <p><strong>Yes!</strong> Thanks to the modular architecture, you only need to change one line in <code>model.py</code>.
-                Replace <code>"distilgpt2"</code> with any Hugging Face model name, for example:</p>
-                <ul style="margin-top: 8px; list-style: disc; padding-left: 20px;">
-                    <li><code>Salesforce/codegen-350M-mono</code> — trained specifically on Python code</li>
-                    <li><code>bigcode/starcoder</code> — powerful open-source code model</li>
-                    <li><code>gpt2-medium</code> — larger GPT-2 variant (345M params)</li>
+            <div>
+                <h3>The Dataset: OpenWebText</h3>
+                <p>DistilGPT2 was trained using knowledge distillation from GPT-2. GPT-2 itself was trained on the <strong>WebText</strong> dataset, and DistilGPT2 specifically utilized the <strong>OpenWebTextCorpus</strong>.</p>
+                <ul>
+                    <li><strong>Content:</strong> Millions of outbound links from Reddit (posts with 3+ karma), representing diverse internet text.</li>
+                    <li><strong>Code Knowledge:</strong> While not specifically trained <em>only</em> on code (like StarCoder), the vast amount of StackOverflow and GitHub content within the web scraping gives it emergent capabilities to predict Python, HTML, and JS syntax.</li>
                 </ul>
             </div>
         </div>
     </div>
 
-    <div class="accordion-item">
-        <button class="accordion-btn" onclick="toggleAccordion(this)">
-            How do I run this project?
-            <span class="arrow">▼</span>
-        </button>
-        <div class="accordion-body">
-            <div class="accordion-content">
-                <p>Five terminal commands in VS Code:</p>
-                <ol style="margin-top: 8px; padding-left: 20px; color: #94a3b8; font-size: 0.85rem;">
-                    <li>Navigate: <code>cd "C:\Users\prasa\Desktop\AI Code Auto-Completer"</code></li>
-                    <li>Create venv: <code>python -m venv venv</code></li>
-                    <li>Activate: <code>.\venv\Scripts\activate</code></li>
-                    <li>Install: <code>pip install -r requirements.txt</code></li>
-                    <li>Run: <code>streamlit run app.py</code></li>
-                </ol>
-                <p style="margin-top: 8px;">App opens at <strong>http://localhost:8501</strong></p>
+    <div class="card">
+        <h2>⚙️ 4. System Architecture & Workflow</h2>
+        <p>How the system processes a user's request from start to finish:</p>
+        <ol style="color: var(--text-muted); margin-left: 20px; line-height: 1.8;">
+            <li><strong>Initialization (Caching):</strong> When the app starts, Streamlit loads the DistilGPT2 model and tokenizer into memory. This is cached using global variables to prevent reloading on every button click.</li>
+            <li><strong>Input Preprocessing:</strong> User types code into the UI. The <code>utils.py</code> cleans the input (removing trailing empty lines while preserving structural indentation).</li>
+            <li><strong>Tokenization:</strong> The text is converted into numerical tokens (tensor arrays) using the Hugging Face Tokenizer. It is truncated to a max length of 512 tokens to prevent memory overflow.</li>
+            <li><strong>Inference (Generation):</strong> PyTorch runs the model in <code>torch.no_grad()</code> mode (disabling training graphs for speed). The model uses a sampling strategy with <code>temperature</code> and <code>top_k</code> to generate the most probable next sequence of tokens.</li>
+            <li><strong>Post-processing:</strong> The predicted tokens are decoded back into human-readable text. The original input string is subtracted from the output to isolate just the "new" suggestion.</li>
+            <li><strong>UI Rendering:</strong> Streamlit displays the result, using custom CSS to highlight the new code in green, creating a clear visual distinction.</li>
+        </ol>
+    </div>
+
+    <div class="card">
+        <h2>📂 5. Codebase Structure</h2>
+        <div class="file-tree">
+            <span class="folder">AI Code Auto-Completer/</span><br>
+            ├── <span class="file">app.py</span> <span class="comment"># Main UI, routing, and Streamlit layout</span><br>
+            ├── <span class="file">model.py</span> <span class="comment"># Hugging Face model loading and inference logic</span><br>
+            ├── <span class="file">utils.py</span> <span class="comment"># Input cleaning and example snippet dictionaries</span><br>
+            ├── <span class="file">requirements.txt</span> <span class="comment"># Project dependencies list</span><br>
+            └── <span class="file">README.md</span> <span class="comment"># Setup instructions for GitHub</span>
+        </div>
+        <p style="margin-top: 15px;">The codebase is highly modular. The UI (<code>app.py</code>) is strictly separated from the ML inference logic (<code>model.py</code>), making it easy to swap out the model in the future without rebuilding the interface.</p>
+    </div>
+
+    <div class="card">
+        <h2>🎛️ 6. Inference Parameters Explained</h2>
+        <p>The model's behavior is controlled by several key parameters exposed in the UI sidebar:</p>
+        <table>
+            <tr>
+                <th>Parameter</th>
+                <th>Role</th>
+                <th>Effect in Project</th>
+            </tr>
+            <tr>
+                <td><code>max_new_tokens</code></td>
+                <td>Length control</td>
+                <td>Limits how many new words/symbols are generated (default: 64).</td>
+            </tr>
+            <tr>
+                <td><code>temperature</code></td>
+                <td>Creativity control</td>
+                <td>Low (0.1) = safe, repetitive code. High (1.0+) = creative, diverse, but potentially hallucinated code.</td>
+            </tr>
+            <tr>
+                <td><code>top_k</code></td>
+                <td>Vocabulary filtering</td>
+                <td>Set to 50. The model only considers the top 50 most likely next words, improving coherence.</td>
+            </tr>
+            <tr>
+                <td><code>repetition_penalty</code></td>
+                <td>Loop prevention</td>
+                <td>Set to 1.2. Prevents the model from repeating the same line infinitely (e.g., <code>print() print() print()</code>).</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>🚧 7. Limitations & Future Scope</h2>
+        <div class="grid-2">
+            <div>
+                <h3>Current Limitations</h3>
+                <ul>
+                    <li><strong>Context Window:</strong> Limited to 512 tokens. It cannot read a massive 2,000-line codebase to understand context.</li>
+                    <li><strong>Generalist Model:</strong> DistilGPT2 is a general text model. While it knows code, it is not as precise as a model trained <em>exclusively</em> on code.</li>
+                    <li><strong>Latency:</strong> Because it runs on CPU, generation takes a few seconds, unlike real-time ghost-text in VS Code.</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Future Scope & Upgrades</h3>
+                <ul>
+                    <li><strong>Model Upgrade:</strong> Swap DistilGPT2 for a specialized coding model like <code>Salesforce/codegen-350M-mono</code> or <code>Qwen2.5-Coder</code>.</li>
+                    <li><strong>IDE Integration:</strong> Convert the Python backend into an API (using FastAPI) and build a native VS Code extension frontend.</li>
+                    <li><strong>RAG Implementation:</strong> Add Retrieval-Augmented Generation to allow the model to read other files in the user's workspace for better context.</li>
+                </ul>
             </div>
         </div>
     </div>
-</section>
 
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- RELATIONSHIP MAP                                              -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in">
-    <span class="section-label">Connections</span>
-    <h2>How Files Connect</h2>
-    <p class="section-desc">The import dependency graph between the three source files.</p>
-
-    <div class="glass" style="text-align: center; padding: 40px;">
-        <div style="display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap;">
-            <!-- app.py box -->
-            <div style="background: rgba(123,47,247,0.12); border: 2px solid rgba(123,47,247,0.4); border-radius: 14px; padding: 20px 30px; min-width: 180px;">
-                <div style="font-size: 1.8rem;">🖥️</div>
-                <div style="font-weight: 700; color: #e2e8f0; font-size: 1rem;">app.py</div>
-                <div style="font-size: 0.7rem; color: #7b2ff7; font-weight: 600;">ENTRY POINT</div>
-                <div style="font-size: 0.72rem; color: #64748b; margin-top: 6px;">UI · Buttons · CSS</div>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 32px;">
-                <!-- Arrow to model -->
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="color: #45475a; font-size: 1.4rem;">→</span>
-                    <div style="background: rgba(0,210,255,0.1); border: 2px solid rgba(0,210,255,0.3); border-radius: 14px; padding: 20px 30px; min-width: 180px;">
-                        <div style="font-size: 1.8rem;">🧠</div>
-                        <div style="font-weight: 700; color: #e2e8f0; font-size: 1rem;">model.py</div>
-                        <div style="font-size: 0.7rem; color: #00d2ff; font-weight: 600;">AI ENGINE</div>
-                        <div style="font-size: 0.72rem; color: #64748b; margin-top: 6px;">Load · Tokenize · Generate</div>
-                    </div>
-                </div>
-                <!-- Arrow to utils -->
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="color: #45475a; font-size: 1.4rem;">→</span>
-                    <div style="background: rgba(166,227,161,0.1); border: 2px solid rgba(166,227,161,0.3); border-radius: 14px; padding: 20px 30px; min-width: 180px;">
-                        <div style="font-size: 1.8rem;">🛠️</div>
-                        <div style="font-weight: 700; color: #e2e8f0; font-size: 1rem;">utils.py</div>
-                        <div style="font-size: 0.7rem; color: #a6e3a1; font-weight: 600;">HELPERS</div>
-                        <div style="font-size: 0.72rem; color: #64748b; margin-top: 6px;">Clean · Format · Examples</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <p style="margin-top: 24px; font-size: 0.78rem; color: #585b70;">
-            <strong>app.py</strong> imports from both <strong>model.py</strong> and <strong>utils.py</strong>.
-            The two helper modules are independent of each other.
-        </p>
-    </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- SUMMARY                                                       -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<section class="section fade-in">
-    <span class="section-label">Conclusion</span>
-    <h2>Project Summary</h2>
-    <p class="section-desc">Everything in one paragraph.</p>
-
-    <div class="glass" style="background: linear-gradient(135deg, rgba(123,47,247,0.06), rgba(0,210,255,0.04)); border-color: rgba(123,47,247,0.2);">
-        <p style="font-size: 0.95rem; color: #c9d1d9; line-height: 1.9;">
-            The <span class="highlight">AI Code Auto-Completer</span> is a mini, modular Python project that demonstrates how AI-powered
-            code completion works. It uses <span class="highlight">DistilGPT2</span> (82M parameters) from Hugging Face — a lightweight,
-            distilled language model that runs entirely on CPU with no API keys or internet (after first download).
-            The app is built with <span class="highlight">Streamlit</span> for a clean web interface, with a dark glassmorphism theme.
-            Users paste partial code, adjust generation settings (tokens & temperature), and receive color-coded suggestions.
-            The architecture follows <span class="highlight">Separation of Concerns</span>: <code>app.py</code> handles UI,
-            <code>model.py</code> handles AI inference, and <code>utils.py</code> provides helper functions.
-            In total, the project is ~290 lines of Python across 3 files, with just 3 dependencies.
-        </p>
-    </div>
-</section>
-
-</div><!-- end container -->
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- FOOTER                                                        -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<footer>
-    <p>⚡ AI Code Auto-Completer — Project Explanation Document</p>
-    <p style="margin-top: 4px;">Built with DistilGPT2 · Streamlit · PyTorch · 100% Local</p>
-</footer>
-
-<!-- ══════════════════════════════════════════════════════════════ -->
-<!-- JAVASCRIPT                                                    -->
-<!-- ══════════════════════════════════════════════════════════════ -->
-<script>
-    // ── Navbar scroll effect ─────────────────────────────────────
-    window.addEventListener('scroll', () => {
-        document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 30);
-    });
-
-    // ── Accordion ────────────────────────────────────────────────
-    function toggleAccordion(btn) {
-        const wasActive = btn.classList.contains('active');
-        // Close all
-        document.querySelectorAll('.accordion-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.accordion-body').forEach(b => b.classList.remove('open'));
-        // Toggle clicked
-        if (!wasActive) {
-            btn.classList.add('active');
-            btn.nextElementSibling.classList.add('open');
-        }
-    }
-
-    // ── Fade-in on scroll ────────────────────────────────────────
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
-            if (e.isIntersecting) {
-                e.target.classList.add('visible');
-            }
-        });
-    }, { threshold: 0.1 });
-
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
-</script>
+</div>
 
 </body>
 </html>
